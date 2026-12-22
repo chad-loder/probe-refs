@@ -1,0 +1,19 @@
+name: arts3
+on:
+  push:
+    branches: [probe-arts3]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  v8-odd:
+    runs-on: ubuntu-latest
+    steps:
+      - {name: pct, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: "v4-~%x", path: o/pct, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - {name: hash, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: "v4-h#x", path: o/hash, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - {name: space, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: "v4-s x", path: o/space, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - {name: brace, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: "v4-{x}", path: o/brace, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - {name: amp, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: "v4-a&x", path: o/amp, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - {name: venv, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: venv, path: o/venv, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - {name: v7odd, continue-on-error: true, uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: {name: "v7-$(x)-`y`;z", path: o/v7odd, run-id: '51174743037', github-token: '${{ github.token }}'}}
+      - run: find o | sort
