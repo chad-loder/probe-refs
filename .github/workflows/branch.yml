@@ -24,4 +24,6 @@ jobs:
           jq -r '"pr.head.sha=\(.pull_request.head.sha // "") labels=\(.pull_request.labels // .issue.labels // [] | map(.name) | tojson) label=\(.label.name // "")"' "$GITHUB_EVENT_PATH"
           jq -r '"assoc pr=\(.pull_request.author_association // "") issue=\(.issue.author_association // "") comment=\(.comment.author_association // "") review=\(.review.author_association // "")"' "$GITHUB_EVENT_PATH"
           jq -r '"issue.title=\(.issue.title // "" | @json) pr.title=\(.pull_request.title // "" | @json)"' "$GITHUB_EVENT_PATH"
-          echo "copy-marker=default-branch-copy"
+          echo "copy-marker=pr-branch-copy"
+      - continue-on-error: true
+        run: echo "HR=${{ github.head_ref }} RN=${{ github.ref_name }}"
