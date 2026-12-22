@@ -1,0 +1,128 @@
+name: arts
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  names-v4:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi > f.txt
+      - {name: sq, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-q'x", path: f.txt}}
+      - {name: amp, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-a&x", path: f.txt}}
+      - {name: hash, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-h#x", path: f.txt}}
+      - {name: bang, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-b!x", path: f.txt}}
+      - {name: brace, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-{x}", path: f.txt}}
+      - {name: space, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-s x", path: f.txt}}
+      - {name: dollar-paren, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-$(x)", path: f.txt}}
+      - {name: backquote-semi, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-`x`;y", path: f.txt}}
+      - {name: dq, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-d\"x", path: f.txt}}
+      - {name: colon, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-c:x", path: f.txt}}
+      - {name: lt, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-l<x", path: f.txt}}
+      - {name: pipe, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-p|x", path: f.txt}}
+      - {name: star, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-s*x", path: f.txt}}
+      - {name: backslash, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-b\\x", path: f.txt}}
+      - {name: slash, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-s/x", path: f.txt}}
+      - {name: newline, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-n\nx", path: f.txt}}
+      - {name: dash-lead, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "--v4-dash", path: f.txt}}
+      - {name: dotdot, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "..", path: f.txt}}
+      - {name: tilde-pct, continue-on-error: true, uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: {name: "v4-~%x", path: f.txt}}
+  names-v7:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi > f.txt
+      - {name: dollar-paren, continue-on-error: true, uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: {name: "v7-$(x)-`y`;z", path: f.txt}}
+      - {name: sq, continue-on-error: true, uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: {name: "v7-q'x", path: f.txt}}
+      - {name: dq, continue-on-error: true, uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: {name: "v7-d\"x", path: f.txt}}
+      - {name: slash, continue-on-error: true, uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: {name: "v7-s/x", path: f.txt}}
+      - {name: newline, continue-on-error: true, uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: {name: "v7-n\nx", path: f.txt}}
+      - {name: dotdot, continue-on-error: true, uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: {name: "..", path: f.txt}}
+  up:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir -p a1 venv/bin m1 m2
+          echo from-artifact-a1 > a1/README.md
+          echo planted > venv/bin/activate
+          echo m1 > m1/m1.txt; echo m2 > m2/m2.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: a1, path: a1/README.md}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: venv, path: venv, include-hidden-files: true}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: m-1, path: m1/m1.txt}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: m-2, path: m2/m2.txt}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: {name: "build-scan-$(echo CHAIN-SPLICE-RAN)", path: a1/README.md}
+  down:
+    needs: up
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - run: echo "before README=$(cat README.md)"; ls -a
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: a1}
+      - run: echo "after-v4-name README=$(cat README.md)"; ls -a
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {path: all4}
+      - run: find all4 | sort
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {path: mm4, pattern: 'm-*', merge-multiple: true}
+      - run: find mm4 | sort
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: {path: all8}
+      - run: find all8 | sort
+      - name: v4-run-id-no-token
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {path: other-notoken, run-id: '51171906523'}
+      - run: find other-notoken | sort
+      - name: v4-run-id-token
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {path: other-token, run-id: '51171906523', github-token: '${{ github.token }}'}
+      - run: find other-token | sort
+      - name: v8-run-id-no-token
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: {path: other8-notoken, run-id: '51171906523'}
+      - run: find other8-notoken | sort
+  chain-list:
+    needs: up
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      names: ${{ steps.l.outputs.names }}
+    steps:
+      - id: l
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          names=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '[.artifacts[].name | select(startswith("build-scan-"))]')
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name'
+  chain-paste:
+    needs: chain-list
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        n: ${{ fromJson(needs.chain-list.outputs.names) }}
+    steps:
+      - run: BUILD_SCAN_NAME="${{ matrix.n }}"; echo "NAME=[$BUILD_SCAN_NAME]"
+  list-all:
+    needs: [names-v4, names-v7, up]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].name | @json'

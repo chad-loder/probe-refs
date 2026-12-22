@@ -1,0 +1,27 @@
+name: branch
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    types: [opened, synchronize, labeled]
+  pull_request_target:
+    types: [opened, synchronize, labeled]
+  pull_request_review:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          HEAD_REF: ${{ github.head_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          echo "event=$GITHUB_EVENT_NAME action=$(jq -r '.action // ""' "$GITHUB_EVENT_PATH") ref=[$GITHUB_REF] sha=$GITHUB_SHA"
+          printf 'head_ref=[%s] GITHUB_HEAD_REF=[%s] ref_name=[%s] GITHUB_REF_NAME=[%s]\n' "$HEAD_REF" "$GITHUB_HEAD_REF" "$REF_NAME" "$GITHUB_REF_NAME"
+          jq -r '"pr.head.sha=\(.pull_request.head.sha // "") labels=\(.pull_request.labels // .issue.labels // [] | map(.name) | tojson) label=\(.label.name // "")"' "$GITHUB_EVENT_PATH"
+          jq -r '"assoc pr=\(.pull_request.author_association // "") issue=\(.issue.author_association // "") comment=\(.comment.author_association // "") review=\(.review.author_association // "")"' "$GITHUB_EVENT_PATH"
+          jq -r '"issue.title=\(.issue.title // "" | @json) pr.title=\(.pull_request.title // "" | @json)"' "$GITHUB_EVENT_PATH"
+          echo "copy-marker=default-branch-copy"

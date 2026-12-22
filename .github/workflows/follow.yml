@@ -1,0 +1,34 @@
+name: follow
+on:
+  workflow_run:
+    workflows: [cache, arts, branch]
+    types: [completed]
+jobs:
+  fields:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - run: |
+          jq -r '.workflow_run | "name=\(.name)\nevent=\(.event)\nhead_branch=\(.head_branch)\ndisplay_title=\(.display_title|@json)\nhead_commit.message=\(.head_commit.message|@json)\nhead_repository=\(.head_repository.full_name)\npull_requests=\(.pull_requests|tojson)\nconclusion=\(.conclusion)"' "$GITHUB_EVENT_PATH"
+          echo "GITHUB_REF=$GITHUB_REF GITHUB_SHA=$GITHUB_SHA HEAD_SHA=$(jq -r .workflow_run.head_sha "$GITHUB_EVENT_PATH")"
+      - if: github.event.workflow_run.name == 'arts'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: prev
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - if: github.event.workflow_run.name == 'arts'
+        run: find prev -maxdepth 1 | sort
+  cache-default:
+    if: github.event.workflow_run.name == 'cache'
+    runs-on: ubuntu-latest
+    steps:
+      - run: mkdir -p cdir && echo wr > cdir/f
+      - id: r
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: {path: cdir, key: none-exact, restore-keys: pc-main-}
+      - run: echo "wr-main-hit=[${{ steps.r.outputs.cache-matched-key }}]"
+      - continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: {path: cdir, key: 'pc-wr-default-${{ github.run_id }}'}

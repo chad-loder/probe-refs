@@ -1,0 +1,242 @@
+name: facts
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  sh-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: unnamed
+        run: |
+          echo "ARGS=$(tr '\0' ' ' < /proc/$$/cmdline)"
+          echo "OPTS=$-"; set -o | grep -E '^(errexit|pipefail|nounset)'
+          false | true; echo "after-false-pipe status=$?"
+      - name: named-bash
+        shell: bash
+        run: |
+          echo "ARGS=$(tr '\0' ' ' < /proc/$$/cmdline)"
+          echo "OPTS=$-"; set -o | grep -E '^(errexit|pipefail)'
+      - name: named-sh
+        shell: sh
+        run: |
+          echo "ARGS=$(tr '\0' ' ' < /proc/$$/cmdline)"
+          echo "OPTS=$-"; readlink -f /bin/sh
+      - name: custom-bash
+        shell: bash {0}
+        run: |
+          echo "ARGS=$(tr '\0' ' ' < /proc/$$/cmdline)"
+          echo "OPTS=$-"; set -o | grep -E '^(errexit|pipefail)'
+  sh-defaults:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: |
+          echo "ARGS=$(tr '\0' ' ' < /proc/$$/cmdline)"
+          echo "OPTS=$-"; set -o | grep -E '^(errexit|pipefail)'
+  sh-slim:
+    runs-on: ubuntu-slim
+    steps:
+      - run: |
+          echo "ARGS=$(tr '\0' ' ' < /proc/$$/cmdline)"
+          echo "OPTS=$-"; head -2 /etc/os-release; command -v bash; id -un
+  sh-mac:
+    runs-on: macos-latest
+    steps:
+      - name: unnamed
+        run: |
+          echo "ARGS=$(ps -o args= -p $$)"
+          echo "OPTS=$-"; set -o | grep -E '^(errexit|pipefail)'
+          false | true; echo "after-false-pipe status=$?"
+      - name: named-bash
+        shell: bash
+        run: |
+          echo "ARGS=$(ps -o args= -p $$)"; echo "OPTS=$-"; echo "BASH_VERSION=$BASH_VERSION"
+  sh-win:
+    runs-on: windows-latest
+    steps:
+      - name: unnamed
+        run: |
+          "EDITION=$($PSVersionTable.PSEdition) VERSION=$($PSVersionTable.PSVersion)"
+          "EAP=$ErrorActionPreference"
+          "CMD=$((Get-CimInstance Win32_Process -Filter "ProcessId=$PID").CommandLine)"
+      - name: named-bash
+        shell: bash
+        run: |
+          echo "OPTS=$-"; command -v bash; echo "BASH_VERSION=$BASH_VERSION"; set -o | grep -E '^(errexit|pipefail)'
+  env-precedence:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_SHA: job-env-fake
+      CI: job-env-ci
+      RUNNER_TEMP: /job-env-temp
+      PROBE_JOB: job
+    steps:
+      - env:
+          GITHUB_REF: step-env-fake
+          PROBE_JOB: step
+        run: |
+          for v in GITHUB_SHA CI RUNNER_TEMP GITHUB_REF PROBE_JOB; do printf '%s=[%s]\n' "$v" "${!v}"; done
+          echo "expr-sha=${{ github.sha }} expr-env-sha=${{ env.GITHUB_SHA }}"
+  env-file:
+    runs-on: ubuntu-latest
+    steps:
+      - name: write-general
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\necho SHADOW-DATE\n' > "$RUNNER_TEMP/bin/date"
+          chmod +x "$RUNNER_TEMP/bin/date"
+          printf 'echo BASH_ENV-RAN\n' > "$RUNNER_TEMP/benv"
+          {
+            echo "CI=env-file-ci"
+            echo "BASH_ENV=$RUNNER_TEMP/benv"
+            echo "PROBE_ONELINE=a<<EOF"
+            printf 'PROBE_CR=one\rPROBE_AFTER_CR=two\n'
+            echo "ACTIONS_STEP_DEBUG=true"
+          } >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: write-node-options
+        continue-on-error: true
+        run: echo "NODE_OPTIONS=--probe-fake" >> "$GITHUB_ENV"
+      - name: write-github-vars
+        continue-on-error: true
+        run: |
+          echo "GITHUB_SHA=env-file-fake" >> "$GITHUB_ENV"
+          echo "GITHUB_REPOSITORY=env-file-fake/repo" >> "$GITHUB_ENV"
+      - name: write-runner-vars
+        continue-on-error: true
+        run: |
+          echo "RUNNER_OS=env-file-os" >> "$GITHUB_ENV"
+          echo "RUNNER_TEMP=/env-file-temp" >> "$GITHUB_ENV"
+      - name: write-path-var
+        continue-on-error: true
+        run: echo "PATH=/env-file-path:$PATH" >> "$GITHUB_ENV"
+      - name: read
+        run: |
+          for v in CI BASH_ENV PROBE_ONELINE PROBE_CR PROBE_AFTER_CR ACTIONS_STEP_DEBUG NODE_OPTIONS GITHUB_SHA GITHUB_REPOSITORY RUNNER_OS RUNNER_TEMP; do printf '%s=[%s]\n' "$v" "${!v}" | cat -v; done
+          echo "PATH=$PATH"
+          echo "date-says=$(date)"
+          echo "expr-env-ci=${{ env.CI }} expr-runner-os=${{ runner.os }}"
+  env-heredoc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: extra-delimiter-line
+        id: w1
+        continue-on-error: true
+        run: printf 'PROBE_A<<EOF\nfirst\nEOF\nPROBE_INJ=from-body\nEOF\n' >> "$GITHUB_ENV"
+      - run: printf 'PROBE_A=[%s] PROBE_INJ=[%s] w1-outcome=%s\n' "$PROBE_A" "$PROBE_INJ" "${{ steps.w1.outcome }}"
+      - name: unterminated
+        id: w2
+        continue-on-error: true
+        run: printf 'PROBE_U<<ZZZ\nbody\n' >> "$GITHUB_ENV"
+      - run: printf 'PROBE_U=[%s] w2-outcome=%s\n' "$PROBE_U" "${{ steps.w2.outcome }}"
+      - name: write-then-fail
+        id: wf
+        continue-on-error: true
+        run: |
+          echo "PROBE_FAILED_WRITE=yes" >> "$GITHUB_ENV"
+          echo "x=1" >> "$GITHUB_OUTPUT"
+          exit 3
+      - run: echo "PROBE_FAILED_WRITE=[$PROBE_FAILED_WRITE] outcome=${{ steps.wf.outcome }} conclusion=${{ steps.wf.conclusion }} out=[${{ steps.wf.outputs.x }}]"
+  outputs:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.o.outputs.names }}
+    steps:
+      - id: o
+        run: |
+          {
+            echo 'plain=v1'
+            echo 'with-dash=v2'
+            echo 'with.dot=v3'
+            echo 'with space=v4'
+            echo 'UPPER=v5'
+            echo 'names=["n1","n-$(echo MATRIX-SPLICE-RAN)"]'
+          } >> "$GITHUB_OUTPUT"
+          echo "::set-output name=legacy_stdout::from-stdout"
+          echo "::set-output name=legacy_stderr::from-stderr" >&2
+      - id: o2
+        continue-on-error: true
+        run: printf 'multi<<EOF\nline1\nEOF\ninjected=from-body\nEOF\n' >> "$GITHUB_OUTPUT"
+      - env:
+          ALL: ${{ toJson(steps.o.outputs) }}
+          ALL2: ${{ toJson(steps.o2.outputs) }}
+          UP: ${{ steps.o.outputs.upper }}
+        run: |
+          echo "ALL=$ALL"; echo "ALL2=$ALL2 o2-outcome=${{ steps.o2.outcome }}"; echo "upper-by-lower=[$UP]"
+  mx:
+    needs: outputs
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        n: ${{ fromJson(needs.outputs.outputs.names) }}
+    steps:
+      - run: N="${{ matrix.n }}"; echo "N=[$N]"
+  expr:
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ ' x' == 'x' }}
+        run: echo IF-UNTRIMMED-EQUAL
+      - if: ${{ 'ABC' == 'abc' }}
+        run: echo IF-CASE-INSENSITIVE-EQUAL
+      - if: "${{ false }} "
+        run: echo IF-FALSE-WITH-TRAILING-SPACE-RAN
+      - if: false
+        run: echo IF-BARE-FALSE-RAN
+      - name: splice-double
+        continue-on-error: true
+        run: echo "DQ=${{ github.event.head_commit.message }}"
+      - name: splice-single
+        continue-on-error: true
+        run: echo 'SQ=${{ github.event.head_commit.message }}'
+      - env:
+          MSG: ${{ github.event.head_commit.message }}
+          TITLE: ${{ github.event.head_commit.message }}
+        run: |
+          printf 'MSG=[%s]\n' "$MSG"
+          jq -r '"display_title=" + (.head_commit.message|tostring)' "$GITHUB_EVENT_PATH" | head -3
+          echo "GITHUB_WORKFLOW=[$GITHUB_WORKFLOW] GITHUB_ACTOR=[$GITHUB_ACTOR] TRIGGERING=[${{ github.triggering_actor }}]"
+  continue:
+    runs-on: ubuntu-latest
+    steps:
+      - id: f
+        continue-on-error: true
+        run: exit 1
+      - run: echo "outcome=${{ steps.f.outcome }} conclusion=${{ steps.f.conclusion }}"
+  ff:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        k: [fail, slow]
+    steps:
+      - run: |
+          if [ "${{ matrix.k }}" = fail ]; then sleep 5; exit 1; fi
+          sleep 45; echo SLOW-FINISHED
+  perm-default:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"
+  perm-empty:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: "true"
+  perm-readall:
+    runs-on: ubuntu-latest
+    permissions: read-all
+    steps:
+      - run: "true"
+  perm-writeall:
+    runs-on: ubuntu-latest
+    permissions: write-all
+    steps:
+      - run: "true"
+  perm-partial:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - run: "true"

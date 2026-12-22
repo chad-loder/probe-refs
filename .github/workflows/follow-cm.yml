@@ -1,0 +1,14 @@
+name: follow-cm
+on:
+  workflow_run:
+    workflows: [cache]
+    types: [completed]
+jobs:
+  cache-write:
+    runs-on: ubuntu-latest
+    cache-mode: write
+    steps:
+      - run: mkdir -p cdir && echo wr > cdir/f
+      - continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: {path: cdir, key: 'pc-wr-write-${{ github.run_id }}'}
