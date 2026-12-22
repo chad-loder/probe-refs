@@ -1,0 +1,11 @@
+name: follow-br
+on:
+  workflow_run:
+    workflows: [branch]
+    types: [completed]
+    branches: ['probe-cache-*']
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - run: jq -r '.workflow_run | "head_branch=\(.head_branch) event=\(.event)"' "$GITHUB_EVENT_PATH"
